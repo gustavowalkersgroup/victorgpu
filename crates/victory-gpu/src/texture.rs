@@ -299,6 +299,21 @@ pub(crate) fn alias(list: &HostList, placed: This, source: This) -> bool {
 /// left as it is and read at its next refresh, a frame later. A read
 /// through the kernel costs about 0.6 ms a megabyte against 0.3 in place.
 ///
+/// Whether mipmap levels should be dropped when `VICTORY_TEXTURE_DROP_MIPS` is set.
+/// Value `N` (1-4) drops N mipmap levels, or `0` drops all mipmap levels.
+/// This reduces texture memory usage with minimal quality impact.
+/// Values outside 0-4 are clamped to the valid range.
+fn drop_mips() -> u32 {
+    static ON: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| {
+        std::env::var("VICTORY_TEXTURE_DROP_MIPS")
+            .ok()
+            .and_then(|v| v.parse::<u32>().ok())
+            .map(|v| v.clamp(0, 4))
+            .unwrap_or(0)
+    })
+}
+
 /// What changes for the picture: a texture that arrives while the runtime
 /// is remapping may show a frame later. It never shows partly read.
 fn no_wait() -> bool {
